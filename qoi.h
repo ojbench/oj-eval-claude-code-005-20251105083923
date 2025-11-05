@@ -106,35 +106,36 @@ bool QoiEncode(uint32_t width, uint32_t height, uint8_t channels, uint8_t colors
             history[index][2] = b;
             history[index][3] = a;
 
-            // Calculate differences
-            int8_t dr = r - pre_r;
-            int8_t dg = g - pre_g;
-            int8_t db = b - pre_b;
+            // If alpha channel changed, use QOI_OP_RGBA
+            if (a != pre_a) {
+                QoiWriteU8(QOI_OP_RGBA_TAG);
+                QoiWriteU8(r);
+                QoiWriteU8(g);
+                QoiWriteU8(b);
+                QoiWriteU8(a);
+            } else {
+                // Calculate differences
+                int8_t dr = r - pre_r;
+                int8_t dg = g - pre_g;
+                int8_t db = b - pre_b;
 
-            // Try QOI_OP_DIFF
-            if (dr >= -2 && dr <= 1 && dg >= -2 && dg <= 1 && db >= -2 && db <= 1) {
-                QoiWriteU8(QOI_OP_DIFF_TAG | ((dr + 2) << 4) | ((dg + 2) << 2) | (db + 2));
-            }
-            // Try QOI_OP_LUMA
-            else if (dg >= -32 && dg <= 31 &&
-                     dr - dg >= -8 && dr - dg <= 7 &&
-                     db - dg >= -8 && db - dg <= 7) {
-                QoiWriteU8(QOI_OP_LUMA_TAG | (dg + 32));
-                QoiWriteU8(((dr - dg + 8) << 4) | (db - dg + 8));
-            }
-            // Use QOI_OP_RGB or QOI_OP_RGBA
-            else {
-                if (a == pre_a) {
+                // Try QOI_OP_DIFF
+                if (dr >= -2 && dr <= 1 && dg >= -2 && dg <= 1 && db >= -2 && db <= 1) {
+                    QoiWriteU8(QOI_OP_DIFF_TAG | ((dr + 2) << 4) | ((dg + 2) << 2) | (db + 2));
+                }
+                // Try QOI_OP_LUMA
+                else if (dg >= -32 && dg <= 31 &&
+                         dr - dg >= -8 && dr - dg <= 7 &&
+                         db - dg >= -8 && db - dg <= 7) {
+                    QoiWriteU8(QOI_OP_LUMA_TAG | (dg + 32));
+                    QoiWriteU8(((dr - dg + 8) << 4) | (db - dg + 8));
+                }
+                // Use QOI_OP_RGB
+                else {
                     QoiWriteU8(QOI_OP_RGB_TAG);
                     QoiWriteU8(r);
                     QoiWriteU8(g);
                     QoiWriteU8(b);
-                } else {
-                    QoiWriteU8(QOI_OP_RGBA_TAG);
-                    QoiWriteU8(r);
-                    QoiWriteU8(g);
-                    QoiWriteU8(b);
-                    QoiWriteU8(a);
                 }
             }
         }
